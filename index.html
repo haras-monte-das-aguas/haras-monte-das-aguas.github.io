@@ -612,7 +612,10 @@ function renderLogin(msg=""){
   <div style="display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:16px"><button type="button" class="btn sm" id="esq">Esqueci a senha</button><button class="btn pri">Entrar</button></div></form></div>`;
   $("#lf").onsubmit=async e=>{ e.preventDefault(); const fd=new FormData(e.target);
     const {data,error}=await sb.auth.signInWithPassword({email:fd.get("email"),password:fd.get("senha")});
-    if(error) return renderLogin("E-mail ou senha incorretos.");
+    if(error){ const m=String(error.message||error);
+      if(/invalid login credentials/i.test(m)) return renderLogin("E-mail ou senha incorretos.");
+      if(/not confirmed/i.test(m)) return renderLogin("Este e-mail ainda não foi confirmado no Supabase (marque Auto Confirm ao criar o usuário).");
+      return renderLogin("Não consegui falar com o banco de dados. Confira a URL e a chave no config.js. Detalhe: "+m); }
     USER=data.user.email; await Store.loadRemote(); Store.subscribe(); start(); };
   $("#esq").onclick=async()=>{ const email=$("#lf").email.value; if(!email) return renderLogin("Digite seu e-mail e clique de novo em “Esqueci a senha”.");
     await sb.auth.resetPasswordForEmail(email,{redirectTo:location.href.split("#")[0]}); renderLogin("Se o e-mail estiver cadastrado, chegou um link para criar nova senha."); };
